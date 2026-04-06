@@ -1,0 +1,60 @@
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+
+const char* ssid = "Trialbench4g-Airtel";
+const char* password = "9207353663";
+
+String BOT_TOKEN = "8530796726:AAFpvhHHiciWoalQVRFTwb_Sqote-_lmGno";
+String CHAT_ID   = "5717684177";
+
+WiFiClientSecure client;
+
+void setup() {
+  Serial.begin(115200);
+
+  WiFi.begin(ssid, password);
+  Serial.print("Connecting");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConnected to WiFi");
+
+  client.setInsecure();
+
+  sendTelegram("ESP32%20Started!");
+}
+
+void loop() {
+  delay(10000);
+  sendTelegram("Test%20Step%20Count%20=%20100");
+}
+
+void sendTelegram(String msg) {
+
+  if (!client.connect("api.telegram.org", 443)) {
+    Serial.println("Connection Failed");
+    return;
+  }
+
+  String url = "/bot" + BOT_TOKEN +
+               "/sendMessage?chat_id=" + CHAT_ID +
+               "&text=" + msg;
+
+  client.print(String("GET ") + url + " HTTP/1.1\r\n" +
+               "Host: api.telegram.org\r\n" +
+               "Connection: close\r\n\r\n");
+
+  while (client.connected()) {
+    String line = client.readStringUntil('\n');
+    if (line == "\r") break;
+  }
+
+  String response = client.readString();
+  Serial.println("Response:");
+  Serial.println(response);
+
+  client.stop();
+}
